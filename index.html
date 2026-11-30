@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今天喝哪杯轉盤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 輕飄飄、半夢半醒，像午後打盹夢到的飲料店
+   IDEA: 夢核天空裡的一台許願轉盤，轉完拿到一張雲朵般的杯貼
+   PICTURE: 粉彩轉盤浮在雲上、帶柔光暈；第一步是縣市選單
+   COLOUR and TYPE: 薰衣草、棉花糖粉、天空藍的漸層天空；粉圓體 Huninn + Noto Sans TC
+   LAYOUT: 標題在上，左轉盤／右杯貼；窄螢幕上下堆疊 */
+:root{color-scheme:light dark;
+--sky:light-dark(linear-gradient(180deg,#dcd6ff 0%,#ffe1f0 48%,#d9f1ff 100%),linear-gradient(180deg,#221d3d 0%,#3a2a4f 55%,#1e3347 100%));
+--ink:light-dark(#4a4266,#efe9ff);--muted:light-dark(#8a82a8,#bdb3dc);--glass:light-dark(rgba(255,255,255,.62),rgba(40,32,66,.62));
+--edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.18));--pink:#ff8cc6;--lav:#a99bff;--chip:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--sky);background-attachment:fixed;color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.clouds{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.clouds i{position:absolute;border-radius:50%;background:light-dark(#fff,rgba(255,255,255,.12));filter:blur(18px);opacity:.75;animation:drift 60s linear infinite alternate}
+.clouds svg{position:absolute;opacity:.8;animation:twinkle 4s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(12vw)}}@keyframes twinkle{to{opacity:.25;transform:scale(.7)}}
+header,main,.foot{position:relative;z-index:1}
+header{text-align:center;padding:clamp(26px,4vw,48px) 16px 6px}
+h1{margin:0;font:400 clamp(32px,5.4vw,50px)/1.1 Huninn,"Noto Sans TC",sans-serif;text-wrap:balance;background:linear-gradient(90deg,#8f7bff,#ff7fbf,#6fc3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:8px auto 0;max-width:560px;color:var(--muted)}
+.wrap{max-width:1160px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--glass);border:2px solid var(--edge);border-radius:28px;padding:22px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 50px -24px rgba(120,90,200,.55)}
+.panel h2{margin:0 0 4px;font:400 26px/1.2 Huninn,sans-serif}
+.region{margin-top:16px}.region b{display:block;font-size:14px;color:var(--muted);margin-bottom:6px;font-weight:700}
+.cities{display:flex;flex-wrap:wrap;gap:8px}
+.city{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--edge);background:var(--chip);color:var(--ink);font:400 16px Huninn,sans-serif;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.city:hover{transform:translateY(-2px);box-shadow:0 6px 16px -6px var(--pink)}
+.city[aria-pressed=true]{background:linear-gradient(135deg,#ffb3dc,#b9adff);color:#fff;border-color:#fff}
+.wheelbox{position:relative;width:100%;max-width:560px;aspect-ratio:1;margin:0 auto}
+.wheelbox::before{content:"";position:absolute;inset:4%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,180,220,.35) 60%,transparent 72%);filter:blur(24px)}
+.wheelbox canvas{position:absolute;inset:0;width:100%;height:100%}
+#go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:linear-gradient(135deg,#ff9fd0,#a99bff);color:#fff;font:400 clamp(14px,2.6vw,20px)/1.15 Huninn,sans-serif;cursor:pointer;box-shadow:0 0 0 8px rgba(255,255,255,.35),0 8px 24px rgba(150,110,230,.5);padding:4px;text-shadow:0 1px 3px rgba(90,60,160,.4)}
+#go:disabled{filter:grayscale(.4);cursor:wait}
+button:focus-visible,a:focus-visible{outline:3px solid #6f8bff;outline-offset:3px}
+.under{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--edge);background:var(--chip);color:var(--ink);font:400 15px Huninn,sans-serif;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.main{background:linear-gradient(135deg,#ff9fd0,#a99bff);color:#fff;border-color:#fff}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none}
+.steps li{padding:5px 12px;border-radius:999px;background:var(--chip);color:var(--muted);font:400 14px Huninn,sans-serif;border:1.5px solid var(--edge)}
+.steps li.on{background:var(--pink);color:#fff}
+.steps li.done{background:var(--lav);color:#fff}
+.where{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;color:var(--muted);font-size:15px}
+.where b{color:var(--ink)}
+.link{background:none;border:0;color:#8f7bff;font:700 15px "Noto Sans TC",sans-serif;cursor:pointer;text-decoration:underline;min-height:32px}
+.label h2{font:400 clamp(26px,3.6vw,34px)/1.15 Huninn,sans-serif;margin:2px 0}
+.shopname{color:var(--muted);font-weight:700;font-size:15px}
+.rows{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0}
+.rows dt{color:var(--muted)}.rows dd{margin:0;font-weight:700}
+.price{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:2px dotted light-dark(#d8cff5,#4c4170)}
+.cup{flex:1 1 120px;border-radius:20px;background:light-dark(#fff,rgba(255,255,255,.08));border:2px solid var(--edge);padding:10px 14px}
+.cup span{display:block;color:var(--muted);font-size:14px;font-weight:700}
+.cup b{font:400 clamp(30px,4vw,38px)/1.1 Huninn,sans-serif;white-space:nowrap}
+.cup.big{background:linear-gradient(135deg,#ffc2e2,#c9c0ff);color:#4a2f6e;border-color:#fff}.cup.big span{color:#7a5a9e}
+.note{margin:10px 0 0;color:#e2569e;font-size:14px;font-weight:700}
+.map{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.empty{color:var(--muted)}
+h3{font:400 18px Huninn,sans-serif;margin:24px 0 10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #fff;background:var(--c);color:#4a4266;font:400 15px Huninn,sans-serif;cursor:pointer}
+.chip[aria-pressed=false]{background:var(--chip);color:var(--muted);border-color:var(--edge);text-decoration:line-through}
+.hint{color:var(--muted);font-size:14px;margin:8px 0 0}
+.hist{list-style:none;margin:0;padding:0;font-size:15px}
+.hist li{padding:8px 0;border-bottom:1.5px dotted light-dark(#d8cff5,#4c4170)}
+.hist li span{color:var(--muted)}
+.foot{max-width:1160px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="clouds" aria-hidden="true">
+  <i style="width:340px;height:110px;top:8%;left:-4%"></i><i style="width:260px;height:90px;top:30%;right:4%;animation-duration:80s"></i>
+  <i style="width:420px;height:130px;bottom:12%;left:20%;animation-duration:95s"></i><i style="width:200px;height:70px;top:62%;left:-2%;animation-duration:70s"></i>
+  <svg width="22" height="22" viewBox="0 0 20 20" style="top:14%;left:18%"><path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z" fill="#fff"/></svg>
+  <svg width="16" height="16" viewBox="0 0 20 20" style="top:22%;right:16%;animation-delay:1.3s"><path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z" fill="#ffd1ea"/></svg>
+  <svg width="26" height="26" viewBox="0 0 20 20" style="bottom:20%;right:8%;animation-delay:.6s"><path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z" fill="#fff"/></svg>
+  <svg width="14" height="14" viewBox="0 0 20 20" style="bottom:34%;left:8%;animation-delay:2s"><path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z" fill="#cfe9ff"/></svg>
+</div>
+
+<header>
+  <h1>今天喝哪杯？</h1>
+  <p>選好你在哪裡，讓轉盤幫你決定店家、品項、甜度跟冰塊，最後直接在地圖上找附近的店。</p>
+</header>
+
+<main class="wrap">
+  <section aria-label="轉盤">
+    <div class="panel" id="cityPanel">
+      <h2>你在哪個縣市？</h2>
+      <p class="hint" style="margin:0">各地價格不太一樣，選好後會用當地的價格。</p>
+      <div id="cityGroups"></div>
+    </div>
+    <div id="wheelArea" hidden>
+      <div class="wheelbox">
+        <canvas id="cv" role="img" aria-label="飲料轉盤"></canvas>
+        <button id="go" type="button">轉店家</button>
+      </div>
+      <div class="under">
+        <button class="btn" id="redo" type="button" disabled>重轉上一層</button>
+        <button class="btn" id="reset" type="button">從頭開始</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="結果">
+    <ol class="steps" id="steps"><li>縣市</li><li>店家</li><li>品項</li><li>甜度冰塊</li><li>價格＋地圖</li></ol>
+    <div class="panel label">
+      <div class="where" id="where"></div>
+      <div id="label" aria-live="polite"></div>
+    </div>
+    <h3>不想喝的店家先關掉</h3>
+    <div class="chips" id="chips"></div>
+    <p class="hint">點一下可排除或加回，只影響店家那一層。</p>
+    <h3>最近轉到的</h3>
+    <ul class="hist" id="hist"></ul>
+  </section>
+</main>
+
+<p class="foot">價格為各品牌常態菜單參考價（2026 年網路整理，不含季節限定）。北部為查到的價格；其他地區依各品牌的區域價差推算，標示「推算價」，百貨、離島門市可能不同，實際以門市公告為準。不是每個縣市都有每家店，地圖搜尋找不到時就代表附近可能沒有分店。</p>
+
+<script>
+{
+const SHOPS=[
+ {name:'迷客夏',q:'迷客夏',color:'#a6e6c8',items:[
+  ['大正紅茶',35,45],['英倫伯爵紅茶',35,45],['茉莉綠茶',35,45],['原片初露青茶',35,45],
+  ['大正紅茶拿鐵',55,65],['伯爵紅茶拿鐵',55,65],['娜杯紅茶拿鐵',60,70],['珍珠大正紅茶拿鐵',65,75],
+  ['珍珠娜杯紅茶拿鐵',70,80],['芋頭鮮奶',70,90,{sugar:1}],['柳丁綠茶',null,70],['輕纖蕎麥茶',null,45]]},
+ {name:'五十嵐',q:'50嵐',color:'#ffe596',items:[
+  ['四季春青茶',35,40,{tea:1}],['茉莉綠茶',35,40,{tea:1}],['阿薩姆紅茶',35,40,{tea:1}],['黃金烏龍',35,40,{tea:1}],
+  ['四季春珍波椰',40,50],['波霸奶茶',50,60],['珍珠奶茶',50,60],['奶綠',50,60],
+  ['黃金烏龍奶茶',50,60],['四季瑪奇朵',50,60],['檸檬綠',50,60],['8冰綠',50,60],
+  ['多多綠茶',50,60],['冰淇淋紅茶',50,60,{cold:1}],['布丁奶茶',60,75,{big:1}],['波霸紅茶拿鐵',60,75,{big:1}],['麵茶奶茶',60,75,{big:1}]]},
+ {name:'得正',q:'得正',color:'#b8ceff',items:[
+  ['紅茶',25,30],['春烏龍',30,35],['輕烏龍',30,35],['焙烏龍',30,35],['緋烏龍',35,40],
+  ['焙烏龍奶茶',45,50],['珍珠奶茶',55,60],['黃金珍珠奶綠',55,60],['檸檬春烏龍',55,65],
+  ['香橙春烏龍',60,70],['甘蔗春烏龍',60,70],['青梅春烏龍',50,60],['優酪春烏龍',55,65],
+  ['焙烏龍鮮奶',55,65],['芝士奶蓋春烏龍',50,60,{ice:'少冰'}],['芝士奶蓋焙烏龍',50,60,{ice:'少冰'}]]},
+ {name:'可不可',q:'可不可熟成紅茶',color:'#f3cdb4',items:[
+  ['熟成紅茶',35,40],['春芽冷露',35,40],['胭脂紅茶',45,50],['熟檸紅茶',45,55],['太妃熟成',50,55],
+  ['輕纖穀奈茶',40,50],['春梅冰茶',50,60],['胭脂多多',50,60],['白玉歐蕾',60,70],['胭脂歐蕾',59,69,{flat:1}]]},
+ {name:'麻古茶坊',q:'麻古茶坊',color:'#ffc1a6',items:[
+  ['高山金萱茶',null,40],['翡翠綠茶',null,40],['錫蘭紅茶',null,40],['紅萱烏龍',null,45],
+  ['金萱雙Q',null,50],['芝芝金萱',null,55],['波霸奶茶',null,55],['蜜桃奶茶',null,65],
+  ['波霸紅茶拿鐵',null,70],['冰萃檸檬',null,55],['百香多多',null,70],['翡翠柳橙',null,70],
+  ['柚香翡翠',null,70],['橙香紅萱',null,75],['柳橙果粒茶',null,80],['蕎麥綠寶石',null,45]]}
+].map(s=>({...s,items:s.items.map(([n,M,L,o])=>({n,M,L,o:o||{}}))}));
+
+const GROUPS=[['北部',['台北市','新北市','基隆市','桃園市','新竹市','新竹縣','宜蘭縣']],['中部',['苗栗縣','台中市','彰化縣','南投縣','雲林縣']],
+ ['南部',['嘉義市','嘉義縣','台南市','高雄市','屏東縣']],['東部',['花蓮縣','台東縣']],['離島',['澎湖縣','金門縣','連江縣']]];
+const NORTH3=['台北市','新北市','基隆市'],SOUTH=['嘉義市','嘉義縣','台南市','高雄市','屏東縣'];
+// 各品牌區域價差規則（北北基為查到的原價）
+function priceOf(shop,it,city){
+  let M=it.M,L=it.L,est=false;const n3=NORTH3.includes(city),isle=['澎湖縣','金門縣','連江縣'].includes(city);
+  const d=(m,l)=>{if(M!=null)M-=m;if(L!=null)L-=l;est=true};
+  if(shop.name==='迷客夏'&&!n3)d(5,5);
+  if(shop.name==='五十嵐'&&!n3){it.o.tea?d(5,5):it.o.big?d(10,10):d(10,5)}
+  if(shop.name==='可不可'&&!n3&&!isle&&!it.o.flat)d(5,5);
+  if(shop.name==='麻古茶坊'&&SOUTH.includes(city))d(5,5);
+  return{M,L,est};
+}
+
+const SUGAR=['全糖','少糖','半糖','微糖','一分糖','無糖'],ICE=['正常冰','少冰','微冰','去冰','常溫','熱'];
+const SUGARC=['#ff9fcf','#ffb1d8','#ffc3e1','#ffd4ea','#ffe3f1','#fff0f8'];
+const ICEC=['#9fd3ff','#b5ddff','#cae7ff','#def0ff','#fff0c4','#ffb7ab'];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),goBtn=document.getElementById('go'),redoBtn=document.getElementById('redo');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,TAU=Math.PI*2,PTR=Math.PI*1.5;
+const blank=()=>({step:1,shop:null,item:null,sugar:null,ice:null});
+let city=null,excluded=new Set(),st=blank(),rings=[],spinning=false,hist=[];
+try{hist=JSON.parse(localStorage.getItem('drinkHist')||'[]');city=localStorage.getItem('drinkCity')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mix(h,t){const n=parseInt(h.slice(1),16),f=x=>Math.round(x+(255-x)*t);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+const sugarList=it=>it.o.sugar?['甜度固定']:SUGAR,iceList=it=>it.o.ice?[it.o.ice]:it.o.cold?ICE.slice(0,4):ICE;
+
+function build(){
+  const old=rings;rings=[];
+  if(st.step===1){const l=SHOPS.filter(s=>!excluded.has(s.name));rings.push({labels:l.map(s=>s.name),colors:l.map(s=>s.color),data:l,r0:.2,r1:1})}
+  else if(st.step===2){const s=st.shop;rings.push({labels:s.items.map(i=>i.n),colors:s.items.map((_,i)=>i%2?mix(s.color,.6):s.color),data:s.items,r0:.2,r1:1})}
+  else if(st.step>=3){const sl=sugarList(st.item),il=iceList(st.item);
+    rings.push({labels:sl,colors:sl.length>1?SUGARC:['#ffc3e1'],data:sl,r0:.61,r1:1});
+    rings.push({labels:il,colors:il.length>1?il.map(x=>ICEC[ICE.indexOf(x)]):['#cae7ff'],data:il,r0:.2,r1:.59})}
+  rings.forEach((r,k)=>{r.rot=old[k]&&st.step>=3?old[k].rot:Math.random()*TAU;r.win=-1});
+  if(st.step===4){rings[0].win=rings[0].data.indexOf(st.sugar);rings[1].win=rings[1].data.indexOf(st.ice)}
+}
+function size(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;draw()}
+function draw(){
+  if(!cv.width)return;const d=devicePixelRatio||1,W=cv.width/d,c=W/2,R=W/2-18;
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,W);
+  ctx.save();ctx.shadowColor='rgba(170,130,255,.55)';ctx.shadowBlur=24;ctx.beginPath();ctx.arc(c,c,R+8,0,TAU);ctx.fillStyle='#fff';ctx.fill();ctx.restore();
+  for(const g of rings){
+    const n=g.labels.length,a=TAU/n,r0=g.r0*R,r1=g.r1*R;
+    for(let i=0;i<n;i++){
+      const s=g.rot+i*a;ctx.beginPath();ctx.arc(c,c,r1,s,s+a);ctx.arc(c,c,r0,s+a,s,true);ctx.closePath();
+      ctx.fillStyle=g.colors[i%g.colors.length];ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();
+      if(g.win===i){ctx.save();ctx.lineWidth=5;ctx.strokeStyle='#ff6fb5';ctx.shadowColor='#ff8cc6';ctx.shadowBlur=14;ctx.stroke();ctx.restore()}
+      ctx.save();ctx.translate(c,c);ctx.rotate(s+a/2);
+      const arc=a*(r0+r1)/2,room=r1-r0-22;let fs=Math.max(11,Math.min(n>10?16:20,arc*.5,W/24));
+      const F=x=>`${x}px Huninn,"Noto Sans TC",sans-serif`;ctx.font=F(fs);const tw=ctx.measureText(g.labels[i]).width;
+      if(tw>room){fs=Math.max(10,fs*room/tw);ctx.font=F(fs)}
+      ctx.fillStyle='#4a4266';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(g.labels[i],r1-12,0);ctx.restore();
+    }
+  }
+  ctx.beginPath();ctx.moveTo(c-15,4);ctx.lineTo(c+15,4);ctx.lineTo(c,34);ctx.closePath();
+  ctx.fillStyle='#ff8cc6';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+}
+function spin(){
+  if(spinning)return;
+  if(st.step===4){st=blank();build();render();draw()}
+  spinning=true;render();
+  const plan=rings.map((r,k)=>{const n=r.labels.length,a=TAU/n,i=Math.floor(Math.random()*n);
+    const base=PTR-(i+.5+(Math.random()-.5)*.7)*a,turns=TAU*(5+Math.random()*2);
+    const to=k===1?base-TAU*Math.ceil((base-r.rot+turns)/TAU):base+TAU*Math.ceil((r.rot+turns-base)/TAU);r.win=-1;return{from:r.rot,to,i}});
+  const dur=reduce?350:4200,t0=performance.now();
+  const tick=now=>{const p=Math.min(1,(now-t0)/dur),e=1-(1-p)**4;rings.forEach((r,k)=>r.rot=plan[k].from+(plan[k].to-plan[k].from)*e);draw();
+    if(p<1)return requestAnimationFrame(tick);rings.forEach((r,k)=>{r.rot%=TAU;r.win=plan[k].i});draw();land(plan.map(p=>p.i))};
+  requestAnimationFrame(tick);
+}
+function land(idx){
+  if(st.step===1)st.shop=rings[0].data[idx[0]];
+  else if(st.step===2)st.item=rings[0].data[idx[0]];
+  else{st.sugar=rings[0].data[idx[0]];st.ice=rings[1].data[idx[1]];st.step=4;spinning=false;saveHist();render();return}
+  render();setTimeout(()=>{st.step++;build();spinning=false;render();draw()},reduce?200:1100);
+}
+function saveHist(){
+  const p=priceOf(st.shop,st.item,city),t=[p.M!=null?`M $${p.M}`:'',p.L!=null?`L $${p.L}`:''].filter(Boolean).join(' / ');
+  hist.unshift({s:st.shop.name,n:st.item.n,o:`${st.sugar}・${st.ice}`,p:t,c:city});hist=hist.slice(0,6);
+  try{localStorage.setItem('drinkHist',JSON.stringify(hist))}catch(e){}
+}
+function redo(){if(spinning)return;
+  if(st.step===4){st.sugar=st.ice=null;st.step=3}else if(st.step===3){st.item=null;st.step=2}else if(st.step===2){st.shop=null;st.step=1}
+  build();render();draw()}
+function pickCity(c){city=c;try{localStorage.setItem('drinkCity',c)}catch(e){}st=blank();showWheel(true);build();render();size()}
+function showWheel(on){document.getElementById('cityPanel').hidden=on;document.getElementById('wheelArea').hidden=!on}
+const mapUrl=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+
+function render(){
+  const stepNow=city?st.step:0;
+  goBtn.textContent=spinning?'轉轉轉…':['','轉店家','轉品項','轉甜度冰塊','再來一杯'][st.step];goBtn.disabled=spinning;
+  redoBtn.disabled=spinning||st.step===1;
+  [...document.querySelectorAll('#steps li')].forEach((li,i)=>{li.className=i<stepNow||(i===4&&stepNow===4)?'done':i===stepNow?'on':''});
+  document.getElementById('where').innerHTML=city?`所在地：<b>${esc(city)}</b><button class="link" id="chg" type="button">換縣市</button>`:'先在左邊選你在哪個縣市';
+  const it=st.item,L=document.getElementById('label');
+  let h=`<div class="shopname">${st.shop?esc(st.shop.name):'還沒轉到店家'}</div><h2>${it?esc(it.n):'<span class="empty">轉轉看吧</span>'}</h2>
+  <dl class="rows"><dt>甜度</dt><dd>${st.sugar?esc(st.sugar):'—'}</dd><dt>冰塊</dt><dd>${st.ice?esc(st.ice):'—'}</dd></dl>`;
+  if(it){
+    const p=priceOf(st.shop,it,city);
+    h+='<div class="price">'+(p.M!=null?`<div class="cup"><span>中杯 M${p.est?'・推算價':''}</span><b>$${p.M}</b></div>`:'')+(p.L!=null?`<div class="cup big"><span>大杯 L${p.est?'・推算價':''}</span><b>$${p.L}</b></div>`:'')+'</div>';
+    const notes=[];if(p.M==null)notes.push('這杯只有大杯');if(it.o.sugar)notes.push('甜度固定不能調');if(it.o.ice)notes.push('冰塊固定'+it.o.ice);if(it.o.cold)notes.push('只有冷飲');
+    if(notes.length)h+=`<p class="note">${notes.join('，')}</p>`;
+    if(st.step===4)h+=`<div class="map"><a class="btn main" href="${mapUrl(st.shop.q+' '+city)}" target="_blank" rel="noopener">在地圖找${esc(city)}的${esc(st.shop.name)}</a><a class="btn" href="${mapUrl(st.shop.q)}" target="_blank" rel="noopener">用我目前的位置找</a></div>`;
+  }
+  L.innerHTML=h;
+  document.getElementById('chips').innerHTML=SHOPS.map(s=>`<button type="button" class="chip" style="--c:${s.color}" data-n="${esc(s.name)}" aria-pressed="${!excluded.has(s.name)}">${esc(s.name)}</button>`).join('');
+  document.getElementById('hist').innerHTML=hist.length?hist.map(x=>`<li><b>${esc(x.s)}</b> ${esc(x.n)}　<span>${esc(x.o)}　${esc(x.p)}${x.c?'　'+esc(x.c):''}</span></li>`).join(''):'<li class="empty">還沒有紀錄</li>';
+  document.getElementById('cityGroups').innerHTML=GROUPS.map(([g,cs])=>`<div class="region"><b>${g}</b><div class="cities">${cs.map(c=>`<button type="button" class="city" data-c="${c}" aria-pressed="${c===city}">${c}</button>`).join('')}</div></div>`).join('');
+}
+
+document.getElementById('cityGroups').addEventListener('click',e=>{const b=e.target.closest('.city');if(b)pickCity(b.dataset.c)});
+document.getElementById('where').addEventListener('click',e=>{if(e.target.id==='chg'&&!spinning){showWheel(false);render()}});
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||spinning)return;const n=b.dataset.n;
+  if(excluded.has(n))excluded.delete(n);else if(excluded.size<SHOPS.length-1)excluded.add(n);if(st.step===1)build();render();draw()});
+goBtn.addEventListener('click',spin);redoBtn.addEventListener('click',redo);
+document.getElementById('reset').addEventListener('click',()=>{if(spinning)return;st=blank();build();render();draw()});
+const ro=new ResizeObserver(size);ro.observe(cv);
+if(city){showWheel(true);build()}
+render();
+document.fonts&&document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
